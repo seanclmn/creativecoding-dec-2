@@ -2,12 +2,42 @@
 <html>
 
 <head>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: black;
+      color: white;
+    }
+
+    /* fill the window; index.js matches the drawing size to it.
+       the canvas is cleared to transparent each frame, so the black shows through */
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      background: black;
+    }
+
+    /* float the controls over the canvas instead of pushing it down */
+    .hud {
+      position: fixed;
+      top: 8px;
+      left: 8px;
+      font-family: sans-serif;
+    }
+
+    .hud p {
+      margin: 4px 0 0;
+    }
+  </style>
 </head>
 
 <body>
-  <canvas width="1200" height="1200"></canvas>
-  <div><button></button></div>
-  <p>Number of Particles: 100</p>
+  <canvas></canvas>
+  <div class="hud">
+    <p>Number of Particles: 100</p>
+  </div>
   <script type="module" src="./src/index.js"></script>
 </body>
 

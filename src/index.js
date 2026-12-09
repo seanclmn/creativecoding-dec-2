@@ -1,19 +1,28 @@
-import { BlueParticle, RedParticle, PurpleParticle, PhotonWave } from './particle.js'
+import { Electron, Positron, PhotonWave } from './particle.js'
 
 const N = 30
 const MAX_PARTICLES = 1000
 
 let ctx = document.querySelector("canvas").getContext("2d")
 
-const { width, height } = ctx.canvas
+let width, height
 
-const particleTypes = [BlueParticle, RedParticle, PurpleParticle, PhotonWave]
+// match the canvas's drawing size to the window so it always fits on screen.
+// particles left outside after a shrink get pushed back in by the edge bounce
+function resize() {
+  width = ctx.canvas.width = window.innerWidth
+  height = ctx.canvas.height = window.innerHeight
+}
+resize()
+window.addEventListener("resize", resize)
+
+const particleTypes = [Electron, Positron, PhotonWave]
 
 let particles = Array.from({ length: N }, () => {
   const x = Math.random() * width
   const y = Math.random() * height
-  const vx = Math.random() * 2 - 1
-  const vy = Math.random() * 2 - 1
+  const vx = Math.random() * 8 - 1
+  const vy = Math.random() * 8 - 1
   const Type = particleTypes[Math.floor(Math.random() * particleTypes.length)]
   return new Type(x, y, vx, vy)
 })
@@ -29,28 +38,41 @@ function animate() {
     if (particle.x > width - particle.radius) particle.vx = -Math.abs(particle.vx)
     if (particle.y < particle.radius) particle.vy = Math.abs(particle.vy)
     if (particle.y > height - particle.radius) particle.vy = -Math.abs(particle.vy)
-
-    particle.draw(ctx)
+    // expired particles get removed below, so don't draw them
+    if (!particle.expired) particle.draw(ctx)
   }
 
   // collect spawns separately so the array doesn't grow mid-loop
   const spawned = []
+
+  // remove particles whose life has run out, before they can collide
+  particles = particles.filter(particle => {
+    if (!particle.expired) return true
+    const fromExpire = particle.expire()
+    if (fromExpire) spawned.push(...fromExpire)
+    return false
+  })
 
   for (let i = 0; i < particles.length; i++) {
     for (let j = i + 1; j < particles.length; j++) {
       const a = particles[i]
       const b = particles[j]
 
+      // a particle destroyed earlier this frame (e.g. annihilated) can't
+      // collide with anything else
+      if (a.expired || b.expired) continue
+
       // only react when they're overlapping AND moving toward each other;
       // otherwise overlapping pairs flip direction every frame and get stuck
       if (collides(a, b) && approaching(a, b)) {
-        resolveElasticCollision(a, b)
-
-        // interact only handles spawning now; the bounce is done above
+        // interact handles reactions (spawning, annihilation)
         const fromA = a.interact(b)
         const fromB = b.interact(a)
         if (fromA) spawned.push(...fromA)
         if (fromB) spawned.push(...fromB)
+
+        // bounce only if both survived the reaction
+        if (!a.expired && !b.expired) resolveElasticCollision(a, b)
       }
     }
   }
