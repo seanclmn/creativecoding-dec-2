@@ -1,6 +1,6 @@
 import { Electron, Positron, PhotonWave } from './particle.js'
-
-const N = 30
+import { particleSpeed } from './helpers.js'
+const N = 10
 const MAX_PARTICLES = 1000
 
 let ctx = document.querySelector("canvas").getContext("2d")
@@ -81,7 +81,17 @@ function animate() {
   const room = MAX_PARTICLES - particles.length
   if (room > 0) particles.push(...spawned.slice(0, room))
 
-  document.querySelector("p").textContent = `Number of Particles: ${particles.length}`
+  let numElectrons = particles.filter(p => p instanceof Electron).length
+  let numPositrons = particles.filter(p => p instanceof Positron).length
+  let numPhotons = particles.filter(p => p instanceof PhotonWave).length
+  let averageElectronSpeed = particles.filter(p => p instanceof Electron).reduce((sum, p) => sum + particleSpeed(p), 0) / numElectrons || 0
+  let averagePositronSpeed = particles.filter(p => p instanceof Positron).reduce((sum, p) => sum + particleSpeed(p), 0) / numPositrons || 0
+  let averagePhotonSpeed = particles.filter(p => p instanceof PhotonWave).reduce((sum, p) => sum + particleSpeed(p), 0) / numPhotons || 0
+
+  document.querySelector("p").textContent = `Number of Particles: ${particles.length} (Electrons: ${numElectrons}, Positrons: ${numPositrons}, Photons: ${numPhotons})`
+  // document.querySelector("#electron-speed").textContent = `Average Electron Speed: ${averageElectronSpeed.toFixed(2)}`
+  // document.querySelector("#positron-speed").textContent = `Average Positron Speed: ${averagePositronSpeed.toFixed(2)}`
+  // document.querySelector("#photon-speed").textContent = `Average Photon Speed: ${averagePhotonSpeed.toFixed(2)}`
   requestAnimationFrame(animate)
 }
 
